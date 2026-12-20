@@ -8,9 +8,8 @@
 //   remove(id)         -> Promise
 //   subscribe(fn)      -> unsubscribe()   fn(notes) runs whenever notes change
 //
-// Step 1 uses this local store: notes are kept in the browser, and every open
-// window of the board on this computer stays in sync. Step 2 adds a Supabase
-// store with the same shape so the whole family shares one board.
+// createLocalStore keeps notes in this browser only (handy for trying things out).
+// createSupabaseStore keeps them online so the whole family shares one board.
 
 const KEY = 'hello:notes';
 
@@ -55,6 +54,110 @@ export function createLocalStore() {
       write(read().map((n) => (n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n)));
     },
     async remove(id) { write(read().filter((n) => n.id !== id)); },
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The shared family board, kept in Supabase.
+//
+// Every request carries the family key in an "x-board-key" header; the
+// database rules (supabase/schema.sql) only show notes with that key.
+// When anyone changes something, their app sends a tiny "changed" ping on a
+// realtime channel named after the key, and every other open board re-reads
+// the notes. A slow background check and a re-read on focus catch anything
+// a ping misses (sleepy laptops, flaky wifi).
+
+const COLUMNS = 'id, author, text, color, x, y, created_at, updated_at';
+
+export function createSupabaseStore({ url, key, board, onStatus = () => {} }) {
+  const db = self.supabase.createClient(url, key, {
+    global: { headers: { 'x-board-key': board } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const listeners = new Set();
+  let notes = [];
+  const emit = () => listeners.forEach((fn) => fn(notes));
+
+  const fromRow = (r) => ({
+    id: r.id,
+    author: r.author,
+    text: r.text,
+    color: r.color,
+    x: r.x,
+    y: r.y,
+    createdAt: Date.parse(r.created_at),
+    updatedAt: Date.parse(r.updated_at),
+  });
+
+  async function fetchAll() {
+    const { data, error } = await db.from('notes').select(COLUMNS).order('updated_at');
+    if (error) throw error;
+    notes = data.map(fromRow);
+    onStatus('');
+  }
+
+  let refreshing = null;
+  function refresh() {
+    // Collapse bursts of pings into one read.
+    refreshing ??= fetchAll()
+      .then(emit)
+      .catch((err) => { console.warn('Hello Board: could not load notes', err); onStatus('offline'); })
+      .finally(() => { refreshing = null; });
+    return refreshing;
+  }
+
+  const channel = db
+    .channel(`board-${board}`)
+    .on('broadcast', { event: 'changed' }, () => refresh())
+    .subscribe((state) => { if (state === 'SUBSCRIBED') refresh(); });
+
+  const announce = () =>
+    channel.send({ type: 'broadcast', event: 'changed', payload: {} }).catch(() => {});
+
+  // Show the change right away, save it, then tell everyone else.
+  async function save(localChange, request) {
+    notes = localChange(notes);
+    emit();
+    const { error } = await request;
+    if (error) {
+      console.warn('Hello Board: could not save', error);
+      onStatus('unsaved');
+      await refresh();   // put the board back the way the server has it
+      return;
+    }
+    onStatus('');
+    announce();
+  }
+
+  setInterval(refresh, 30_000);
+  addEventListener('online', () => refresh());
+
+  return {
+    async list() {
+      try { await fetchAll(); } catch (err) { console.warn(err); onStatus('offline'); }
+      return notes;
+    },
+    refresh,
+    add(note) {
+      return save(
+        (ns) => [...ns, note],
+        db.from('notes').insert({
+          id: note.id, board, author: note.author, text: note.text,
+          color: note.color, x: note.x, y: note.y,
+        }),
+      );
+    },
+    update(id, patch) {
+      return save(
+        (ns) => ns.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n)),
+        db.from('notes').update(patch).eq('id', id),
+      );
+    },
+    remove(id) {
+      return save((ns) => ns.filter((n) => n.id !== id), db.from('notes').delete().eq('id', id));
+    },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
 }

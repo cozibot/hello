@@ -1,4 +1,5 @@
-import { createLocalStore } from './store.js';
+import { createLocalStore, createSupabaseStore } from './store.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const COLORS = {
   yellow: '#fff59d',
@@ -14,7 +15,36 @@ const composer = document.getElementById('composer');
 const textBox = document.getElementById('text');
 const swatches = composer.querySelector('.swatches');
 
-const store = createLocalStore();
+const statusPill = document.getElementById('status');
+
+// ---------- Personal link ----------
+// Each person's link looks like  ?name=Mom&board=<family key>. The app saves
+// both the first time, then tidies the address bar, so the installed app
+// (which opens without them) still knows who's writing and which board to show.
+const params = new URLSearchParams(location.search);
+for (const [param, saveAs, max] of [['name', 'hello:name', 20], ['board', 'hello:board', 200]]) {
+  const value = params.get(param)?.trim();
+  if (value) localStorage.setItem(saveAs, value.slice(0, max));
+}
+if (params.has('name') || params.has('board')) history.replaceState(null, '', location.pathname);
+
+const boardKey = localStorage.getItem('hello:board') || '';
+const shared = Boolean(SUPABASE_URL && SUPABASE_KEY && self.supabase);
+
+const STATUS = {
+  offline: "Can't reach the board right now. Trying again…",
+  unsaved: "That didn't save. Check your internet and try again.",
+  nokey: 'This board needs your personal link. Ask for it again.',
+};
+function setStatus(kind) {
+  statusPill.textContent = STATUS[kind] || '';
+  statusPill.hidden = !STATUS[kind];
+}
+
+const store = shared && boardKey
+  ? createSupabaseStore({ url: SUPABASE_URL, key: SUPABASE_KEY, board: boardKey, onStatus: setStatus })
+  : createLocalStore();
+if (shared && !boardKey) setStatus('nokey');
 
 let me = '';
 let color = localStorage.getItem('hello:color') || 'yellow';
@@ -25,11 +55,7 @@ let ready = false;          // true once the first batch of notes is drawn
 const seen = new Set();      // note ids already on screen (new ones get a little pop)
 
 // ---------- Who am I? ----------
-// A personal link like  ?name=Mom  sets the name once and remembers it, so the
-// installed app (which opens without the ?name part) still knows who's writing.
 function setupName() {
-  const fromLink = new URLSearchParams(location.search).get('name')?.trim();
-  if (fromLink) localStorage.setItem('hello:name', fromLink.slice(0, 20));
   me = localStorage.getItem('hello:name') || '';
   if (me) return;
 

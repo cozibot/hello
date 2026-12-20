@@ -12,6 +12,7 @@
 <body>
   <main id="board" class="board" aria-label="Family corkboard">
     <p id="empty" class="empty" hidden>The board is empty. Leave the first note!</p>
+    <p id="status" class="status" role="status" hidden></p>
   </main>
 
   <form id="composer" class="composer" autocomplete="off">
@@ -28,6 +29,7 @@
     </form>
   </div>
 
+  <script src="vendor/supabase.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

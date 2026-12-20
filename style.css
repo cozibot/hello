@@ -49,6 +49,22 @@ body {
   color: rgba(60, 35, 15, .65);
 }
 
+.status {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 20;
+  margin: 0;
+  padding: 5px 12px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  font-size: .8rem;
+  color: #fff;
+  background: rgba(60, 35, 15, .85);
+  white-space: nowrap;
+}
+.status[hidden] { display: none; }
+
 /* ---------- Notes ----------
    Everything on a note is measured in em, and the note's font size follows
    the board: full size on a big board, shrinking with a small window, but

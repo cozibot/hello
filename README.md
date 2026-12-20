@@ -2,58 +2,75 @@
 
 A little family corkboard: everyone leaves sticky notes, and they stay put, like notes on a fridge.
 
-This is **step 1**. The board works, but notes are saved only on this computer for now.
-Open it in two windows to watch them sync. Step 2 swaps in a shared online database,
-so Mom, Dad and you all see the same board.
+The board works in two modes:
+- **Local** (when `config.js` is empty): notes are saved in this browser only. Good for tinkering.
+- **Shared** (when `config.js` has your Supabase details): the whole family shares one board online, and it updates live.
 
 ## Run it
 
-It's plain HTML, CSS and JavaScript, with no build step. Browsers won't run it straight from
-the file, so serve the folder from this directory with either of these:
+It's plain HTML, CSS and JavaScript, with no build step. Serve the folder from this directory:
 
 ```
 npx serve -l 5173
 ```
-or
-```
-python -m http.server 5173
-```
 
 Then open <http://localhost:5173/?name=Tristan>.
 
-## Try it out
+## Turn on the shared board (one-time setup)
 
-- **Write a note:** type at the bottom, pick a color, then press Enter or click **Stick it**. Shift+Enter adds a new line.
-- **Move notes:** drag them anywhere. Whatever you touched last sits on top.
-- **Edit or remove your own notes:** click the text to edit it, and use × to take a note down. Other people's notes are read-only for you.
-- **See live sync:** open a second window and drop a note in one. It appears in the other.
-- **Pretend to be someone else:** open `?name=Mom` in another window. *(Locally, every window
-  shares one saved name, so whichever link you opened last wins. On the real board, each person
-  has their own computer.)*
+1. **Create the project.** Sign up at [supabase.com](https://supabase.com) (the free plan is plenty) and create a new project. Any name, any region near you, and save the database password somewhere safe.
+2. **Create the notes table.** In the project, open **SQL Editor**, paste in all of `supabase/schema.sql`, and click **Run**.
+3. **Copy the two values into `config.js`:**
+   - `SUPABASE_URL`: your Project URL, like `https://abcdefghijkl.supabase.co`
+   - `SUPABASE_KEY`: the **publishable** key (`sb_publishable_…`), or the legacy `anon` key
+
+   Both are in **Project Settings → API Keys** (the URL is also on the project home page). Never use the `secret` or `service_role` key here.
+4. **Pick a family key.** This is a long random password that everyone's link carries. It must be at least 20 characters.
+5. **Open your own personal link** (see below). Leave a note, then open someone else's link in an Incognito window to see it arrive.
 
 ## Personal links
 
-Each person's link carries their name, like `…/?name=Mom`. The app remembers it after the first visit,
-so the installed app knows who's writing without a login. With no name, it asks once.
+```
+<board address>/?name=Mom&board=<family key>
+```
+
+The app saves the name and key on the first visit, then tidies them out of the address bar.
+After that, the installed app knows who's writing and which board to show, with no login.
+Anyone with the family key can read and write the board, so share links only with family.
 
 ## Install it like an app
 
-In Chrome, open the board, then go to **⋮ menu → Cast, save and share → Install page as app**.
+In Chrome, open your personal link, then go to **⋮ menu → Cast, save and share → Install page as app**.
 To have it open at sign-in, go to `chrome://apps`, right-click Hello Board, and choose **Start app when you sign in**.
+
+## Using it
+
+- **Write a note:** type at the bottom, pick a color, then press Enter or click **Stick it**. Shift+Enter adds a new line.
+- **Move notes:** drag them anywhere. Whatever you touched last sits on top.
+- **Edit or remove your own notes:** click the text to edit it, and use × to take a note down.
+- **Small windows:** notes shrink to fit. Hover over one to lift it up for reading.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `index.html` | Page layout |
-| `style.css` | Corkboard and sticky-note look |
-| `app.js` | Notes, dragging, editing, names, colors |
-| `store.js` | Where notes are saved (the only file step 2 changes) |
+| `index.html`, `style.css` | Page layout and the corkboard look |
+| `app.js` | Notes, dragging, editing, names, colors, personal links |
+| `store.js` | Where notes are saved: local, or shared via Supabase |
+| `config.js` | Your Supabase URL and publishable key |
+| `supabase/schema.sql` | Notes table and the family-key security rules |
+| `vendor/supabase.js` | Supabase's browser library (v2.120.1), kept here so there's no CDN to depend on |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Make it installable and let it open offline |
+
+## Troubleshooting
+
+- **"Can't reach the board"** means the internet or Supabase is down. The board retries on its own.
+- **Notes from others take up to 30 seconds to appear**, instead of popping in right away. Check that Realtime is on: Supabase → **Realtime → Settings** should allow public channels.
+- **Free Supabase projects pause after a week with no activity.** A family that writes notes keeps it awake. If it does pause, press **Restore** in the Supabase dashboard.
 
 ## Next steps
 
 1. ~~Corkboard you can play with~~
-2. Shared Supabase board with live sync and a per-family key
-3. Free hosting (GitHub Pages or Netlify) and personal install links
-4. Fun extras: chime on new notes, reactions, doodles, a gentle "it's been a while" nudge
+2. ~~Shared Supabase board with live sync and a family key~~
+3. Free hosting (GitHub Pages) and personal install links for Mom and Dad
+4. Fun extras: a chime on new notes, reactions, doodles, a gentle "it's been a while" nudge
