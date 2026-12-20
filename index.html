@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hello Board</title>
+  <meta name="theme-color" content="#8b5e3c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="board" class="board" aria-label="Family corkboard">
+    <p id="empty" class="empty" hidden>The board is empty. Leave the first note!</p>
+  </main>
+
+  <form id="composer" class="composer" autocomplete="off">
+    <textarea id="text" rows="2" maxlength="280" placeholder="Write a little note…" aria-label="Note text"></textarea>
+    <div class="swatches" role="radiogroup" aria-label="Note color"></div>
+    <button type="submit" id="stick">Stick it</button>
+  </form>
+
+  <div id="who" class="who" hidden>
+    <form id="who-form" class="who-card">
+      <h1>Who's writing?</h1>
+      <input id="who-name" maxlength="20" placeholder="Your name" aria-label="Your name" required>
+      <button type="submit">That's me</button>
+    </form>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

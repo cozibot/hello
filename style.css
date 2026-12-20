@@ -1,0 +1,205 @@
+:root {
+  --cork: #c69c6d;
+  --cork-dark: #a87d4f;
+  --frame: #8b5e3c;
+  --hand: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  --ui: "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: var(--ui);
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--frame);
+}
+
+/* ---------- The corkboard ---------- */
+.board {
+  position: relative;
+  flex: 1;
+  margin: 10px 10px 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: var(--cork);
+  background-image:
+    radial-gradient(var(--cork-dark) 1px, transparent 1.5px),
+    radial-gradient(#d8b285 1px, transparent 1.5px);
+  background-size: 14px 14px, 23px 23px;
+  background-position: 0 0, 7px 11px;
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, .35);
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 1.2rem;
+  color: rgba(60, 35, 15, .65);
+}
+
+/* ---------- Notes ---------- */
+.note {
+  position: absolute;
+  width: 170px;
+  min-height: 140px;
+  padding: 22px 14px 30px;
+  background: var(--paper, #fff59d);
+  box-shadow: 2px 4px 8px rgba(0, 0, 0, .3);
+  transform: rotate(var(--tilt, 0deg));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform .15s, box-shadow .15s;
+}
+
+.note::before {               /* the pushpin */
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a80, #c62828);
+  box-shadow: 1px 2px 2px rgba(0, 0, 0, .4);
+}
+
+.note.dragging {
+  cursor: grabbing;
+  transform: rotate(0deg) scale(1.05);
+  box-shadow: 6px 12px 20px rgba(0, 0, 0, .35);
+  transition: none;
+}
+
+.note.fresh { animation: pop .35s ease-out; }
+@keyframes pop {
+  from { transform: rotate(var(--tilt)) scale(.6); opacity: 0; }
+}
+
+.note-text {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 1rem;
+  line-height: 1.35;
+  color: #333;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.note-text[contenteditable="true"] { cursor: text; user-select: text; }
+.note-text[contenteditable="true"]:focus {
+  background: rgba(255, 255, 255, .45);
+  border-radius: 3px;
+}
+
+.note-meta {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 8px;
+  font-size: .72rem;
+  color: rgba(0, 0, 0, .55);
+}
+.note-meta b { color: rgba(0, 0, 0, .7); }
+
+.note-delete {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  border: 0;
+  background: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: rgba(0, 0, 0, .35);
+  cursor: pointer;
+  opacity: 0;
+}
+.note:hover .note-delete,
+.note-delete:focus-visible { opacity: 1; }
+.note-delete:hover { color: #c62828; }
+
+/* ---------- Composer ---------- */
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+}
+
+.composer textarea {
+  flex: 1;
+  resize: none;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  font: 1rem var(--hand);
+  background: var(--paper, #fff59d);
+}
+
+.swatches { display: flex; gap: 6px; }
+.swatch {
+  width: 24px;
+  height: 24px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.swatch[aria-checked="true"] { border-color: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, .3); }
+
+.composer button[type="submit"] {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 6px;
+  font: 600 .95rem var(--ui);
+  color: #fff;
+  background: #c62828;
+  cursor: pointer;
+}
+.composer button[type="submit"]:hover { background: #b71c1c; }
+
+/* ---------- First-run name prompt ---------- */
+.who {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(40, 25, 10, .55);
+}
+.who[hidden], .empty[hidden] { display: none; }
+.who-card {
+  display: grid;
+  gap: 10px;
+  width: 260px;
+  padding: 24px 20px;
+  background: #fff59d;
+  box-shadow: 4px 8px 18px rgba(0, 0, 0, .4);
+  transform: rotate(-1.5deg);
+}
+.who-card h1 { margin: 0; font: 1.4rem var(--hand); }
+.who-card input {
+  padding: 8px;
+  border: 1px solid rgba(0, 0, 0, .2);
+  border-radius: 4px;
+  font: 1rem var(--ui);
+}
+.who-card button {
+  padding: 8px;
+  border: 0;
+  border-radius: 4px;
+  font: 600 1rem var(--ui);
+  color: #fff;
+  background: #c62828;
+  cursor: pointer;
+}
