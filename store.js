@@ -6,6 +6,7 @@
 //   add(note)          -> Promise
 //   update(id, patch)  -> Promise
 //   remove(id)         -> Promise
+//   react(id, emoji, author) -> Promise   toggles that person's emoji on a note
 //   subscribe(fn)      -> unsubscribe()   fn(notes) runs whenever notes change
 //
 // createLocalStore keeps notes in this browser only (handy for trying things out).
@@ -54,8 +55,19 @@ export function createLocalStore() {
       write(read().map((n) => (n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n)));
     },
     async remove(id) { write(read().filter((n) => n.id !== id)); },
+    async react(id, emoji, author) {
+      write(read().map((n) => (n.id === id ? { ...n, reactions: toggleReaction(n.reactions, emoji, author) } : n)));
+    },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
+}
+
+// Add this person's emoji, or take it back off if it's already there.
+function toggleReaction(reactions = [], emoji, author) {
+  const had = reactions.some((r) => r.emoji === emoji && r.author === author);
+  return had
+    ? reactions.filter((r) => !(r.emoji === emoji && r.author === author))
+    : [...reactions, { emoji, author }];
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +80,7 @@ export function createLocalStore() {
 // the notes. A slow background check and a re-read on focus catch anything
 // a ping misses (sleepy laptops, flaky wifi).
 
-const COLUMNS = 'id, author, text, color, x, y, created_at, updated_at';
+const COLUMNS = 'id, author, text, color, x, y, created_at, updated_at, reactions(author, emoji, created_at)';
 
 export function createSupabaseStore({ url, key, board, onStatus = () => {} }) {
   const db = self.supabase.createClient(url, key, {
@@ -89,6 +101,9 @@ export function createSupabaseStore({ url, key, board, onStatus = () => {} }) {
     y: r.y,
     createdAt: Date.parse(r.created_at),
     updatedAt: Date.parse(r.updated_at),
+    reactions: (r.reactions || [])
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map(({ author, emoji }) => ({ author, emoji })),
   });
 
   async function fetchAll() {
@@ -157,6 +172,18 @@ export function createSupabaseStore({ url, key, board, onStatus = () => {} }) {
     },
     remove(id) {
       return save((ns) => ns.filter((n) => n.id !== id), db.from('notes').delete().eq('id', id));
+    },
+    react(id, emoji, author) {
+      const note = notes.find((n) => n.id === id);
+      if (!note) return Promise.resolve();
+      const had = (note.reactions || []).some((r) => r.emoji === emoji && r.author === author);
+      const match = { note_id: id, author, emoji };
+      return save(
+        (ns) => ns.map((n) => (n.id === id ? { ...n, reactions: toggleReaction(n.reactions, emoji, author) } : n)),
+        had
+          ? db.from('reactions').delete().match(match)
+          : db.from('reactions').insert({ ...match, board }),
+      );
     },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };

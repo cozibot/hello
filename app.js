@@ -9,6 +9,8 @@ const COLORS = {
   lavender: '#d1c4e9',
 };
 
+const EMOJIS = ['❤️', '😂', '😮', '😢', '👍', '🎉'];
+
 const board = document.getElementById('board');
 const emptyMsg = document.getElementById('empty');
 const composer = document.getElementById('composer');
@@ -234,7 +236,7 @@ function noteElement(note) {
   who.textContent = note.author;
   meta.append(who, ` · ${timeAgo(note.createdAt)}`);
 
-  el.append(text, meta);
+  el.append(text, meta, reactionsElement(note, el));
 
   if (mine) {
     const del = document.createElement('button');
@@ -250,6 +252,159 @@ function noteElement(note) {
   return el;
 }
 
+// ---------- Reactions ----------
+// Little emoji stickers along the bottom edge of a note. Tap one to add or
+// take back your own; the ☺ button opens the full set.
+function reactionsElement(note, noteEl) {
+  const row = document.createElement('div');
+  row.className = 'note-reactions';
+
+  const byEmoji = new Map();
+  for (const r of note.reactions || []) {
+    if (!byEmoji.has(r.emoji)) byEmoji.set(r.emoji, []);
+    byEmoji.get(r.emoji).push(r.author);
+  }
+  for (const [emoji, people] of byEmoji) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'reaction';
+    chip.classList.toggle('mine', people.includes(me));
+    chip.textContent = people.length > 1 ? `${emoji} ${people.length}` : emoji;
+    chip.title = people.join(', ');
+    chip.setAttribute('aria-label', `${emoji} from ${people.join(', ')}`);
+    chip.addEventListener('click', () => react(note, emoji));
+    row.append(chip);
+  }
+
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'note-react';
+  add.textContent = '☺';
+  add.title = 'React';
+  add.setAttribute('aria-label', 'Add a reaction');
+  add.addEventListener('click', () => openPicker(note, noteEl, row));
+  row.append(add);
+  return row;
+}
+
+function react(note, emoji) {
+  if (!me) return;
+  store.react(note.id, emoji, me);
+}
+
+function openPicker(note, noteEl, row) {
+  if (row.querySelector('.picker')) return;
+  busy = true;   // hold live redraws while the picker is open
+  noteEl.classList.add('picking');
+
+  const picker = document.createElement('div');
+  picker.className = 'picker';
+  for (const emoji of EMOJIS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = emoji;
+    b.setAttribute('aria-label', `React with ${emoji}`);
+    b.addEventListener('click', () => { close(); react(note, emoji); });
+    picker.append(b);
+  }
+  row.append(picker);
+
+  const outside = (e) => { if (!picker.contains(e.target)) close(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  function close() {
+    picker.remove();
+    noteEl.classList.remove('picking');
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', onKey);
+    busy = false;
+    if (pendingRender) render();
+  }
+  setTimeout(() => {
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+// ---------- A soft ping when family posts ----------
+// A gentle two-note chime for a new note from someone else, a single soft
+// tick when someone reacts to one of yours. Plus a count on the taskbar icon
+// and tab title while the board isn't in front. The bell button mutes it.
+const bell = document.getElementById('bell');
+let muted = localStorage.getItem('hello:muted') === '1';
+let audio = null;
+let unread = 0;
+
+function showBell() {
+  bell.textContent = muted ? '🔕' : '🔔';
+  bell.title = muted ? 'Sounds off' : 'Sounds on';
+  bell.setAttribute('aria-pressed', String(!muted));
+}
+bell.addEventListener('click', () => {
+  muted = !muted;
+  localStorage.setItem('hello:muted', muted ? '1' : '0');
+  showBell();
+  if (!muted) chime('note');
+});
+showBell();
+
+// Browsers only allow sound after the first click or keypress.
+const unlockAudio = () => {
+  audio ??= new AudioContext();
+  if (audio.state === 'suspended') audio.resume();
+};
+addEventListener('pointerdown', unlockAudio, { once: true });
+addEventListener('keydown', unlockAudio, { once: true });
+
+function chime(kind) {
+  if (muted) return;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+    const now = audio.currentTime;
+    const tones = kind === 'note' ? [[784, 0], [1047, 0.14]] : [[1319, 0]];   // G5 → C6, or a soft E6
+    const peak = kind === 'note' ? 0.12 : 0.06;
+    for (const [freq, at] of tones) {
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, now + at);
+      gain.gain.exponentialRampToValueAtTime(peak, now + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.9);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(now + at);
+      osc.stop(now + at + 1);
+    }
+  } catch { /* no sound available; that's okay */ }
+}
+
+function noticeNews(before, after) {
+  if (!ready || !me) return;
+  const old = new Map(before.map((n) => [n.id, n]));
+  const othersOn = (n) => (n?.reactions || []).filter((r) => r.author !== me).length;
+
+  const newNotes = after.filter((n) => !old.has(n.id) && n.author !== me).length;
+  const newReactions = after
+    .filter((n) => n.author === me)
+    .reduce((sum, n) => sum + Math.max(0, othersOn(n) - othersOn(old.get(n.id))), 0);
+
+  if (!newNotes && !newReactions) return;
+  chime(newNotes ? 'note' : 'reaction');
+  if (document.hidden || !document.hasFocus()) {
+    unread += newNotes + newReactions;
+    showUnread();
+  }
+}
+
+function showUnread() {
+  document.title = unread ? `(${unread}) Hello Board` : 'Hello Board';
+  if (!('setAppBadge' in navigator)) return;
+  (unread ? navigator.setAppBadge(unread) : navigator.clearAppBadge()).catch(() => {});
+}
+const clearUnread = () => { if (unread) { unread = 0; showUnread(); } };
+addEventListener('focus', clearUnread);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && document.hasFocus()) clearUnread(); });
+
 async function finishEdit(note, textEl) {
   const text = textEl.innerText.trim().slice(0, 280);
   busy = false;
@@ -259,7 +414,7 @@ async function finishEdit(note, textEl) {
 
 // ---------- Moving notes around ----------
 function startDrag(e, el, note, textEl) {
-  if (e.button !== 0 || e.target.closest('.note-delete')) return;
+  if (e.button !== 0 || e.target.closest('.note-delete, .note-reactions')) return;
   if (document.activeElement === textEl) return;   // let them edit in peace
   e.preventDefault();
 
@@ -321,7 +476,7 @@ function placeCaretAtEnd(el) {
 // ---------- Start up ----------
 setupName();
 setupSwatches();
-store.subscribe((next) => { notes = next; render(); });
+store.subscribe((next) => { noticeNews(notes, next); notes = next; render(); });
 notes = await store.list();
 notes.forEach((n) => seen.add(n.id));
 render();
@@ -329,7 +484,7 @@ ready = true;
 setInterval(() => render(), 60_000);   // keep "5 minutes ago" honest
 
 // Belt and braces: whenever the board comes back into view, re-read the notes.
-async function refresh() { notes = await store.list(); render(); }
+async function refresh() { const next = await store.list(); noticeNews(notes, next); notes = next; render(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 window.addEventListener('focus', refresh);
 

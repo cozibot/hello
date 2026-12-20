@@ -113,3 +113,42 @@ create policy "family clears its board" on public.notes
   using (public.request_board_allowed() and board = public.request_board_key());
 
 grant select, insert, update, delete on public.notes to anon;
+
+-- ---------------------------------------------------------------------------
+-- Emoji reactions: one row per person, per emoji, per note.
+-- Same family-phrase lock as notes; reactions vanish with their note.
+
+create table if not exists public.reactions (
+  note_id     uuid not null references public.notes (id) on delete cascade,
+  board       text not null,
+  author      text not null check (char_length(author) between 1 and 20),
+  emoji       text not null check (char_length(emoji) between 1 and 16),
+  created_at  timestamptz not null default now(),
+  primary key (note_id, author, emoji)
+);
+
+create index if not exists reactions_board_idx on public.reactions (board);
+
+alter table public.reactions enable row level security;
+
+drop policy if exists "family sees reactions"   on public.reactions;
+drop policy if exists "family adds reactions"   on public.reactions;
+drop policy if exists "family removes reactions" on public.reactions;
+
+create policy "family sees reactions" on public.reactions
+  for select to anon
+  using (public.request_board_allowed() and board = public.request_board_key());
+
+create policy "family adds reactions" on public.reactions
+  for insert to anon
+  with check (
+    public.request_board_allowed()
+    and board = public.request_board_key()
+    and exists (select 1 from public.notes n where n.id = note_id and n.board = board)
+  );
+
+create policy "family removes reactions" on public.reactions
+  for delete to anon
+  using (public.request_board_allowed() and board = public.request_board_key());
+
+grant select, insert, delete on public.reactions to anon;

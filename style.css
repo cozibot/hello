@@ -75,7 +75,7 @@ body {
   font-size: var(--note-size);
   width: 10em;
   min-height: 7.5em;
-  padding: 1.4em .85em 1.9em;
+  padding: 1.4em .85em 2.3em;
   background: var(--paper, #fff59d);
   box-shadow: 2px 4px 8px rgba(0, 0, 0, .3);
   transform: rotate(var(--tilt, 0deg));
@@ -130,7 +130,7 @@ body {
   position: absolute;
   left: 1.2em;
   right: 1.2em;
-  bottom: .7em;
+  bottom: 1.05em;
   font-size: .72em;
   white-space: nowrap;
   overflow: hidden;
@@ -155,6 +155,74 @@ body {
 .note-delete:focus-visible { opacity: 1; }
 .note-delete:hover { color: #c62828; }
 
+/* ---------- Reactions: emoji stickers along the bottom edge ---------- */
+.note-reactions {
+  position: absolute;
+  left: .5em;
+  right: .5em;
+  bottom: -.8em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25em;
+  pointer-events: none;           /* only the stickers themselves are clickable */
+}
+.note-reactions > * { pointer-events: auto; }
+
+.reaction, .note-react {
+  display: inline-flex;
+  align-items: center;
+  gap: .2em;
+  padding: .12em .45em;
+  border: 1px solid rgba(0, 0, 0, .12);
+  border-radius: 999px;
+  font: 600 .78em var(--ui);
+  color: #4e342e;
+  background: #fffdf5;
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, .25);
+  cursor: pointer;
+}
+.reaction:nth-child(odd)  { transform: rotate(-4deg); }
+.reaction:nth-child(even) { transform: rotate(3deg); }
+.reaction.mine { border-color: #c62828; background: #ffebee; }
+.reaction:hover { transform: scale(1.12); }
+
+.note-react {
+  margin-left: auto;
+  padding: .1em .4em;
+  font-size: .85em;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.note:hover .note-react,
+.note.picking .note-react,
+.note-react:focus-visible { opacity: 1; }
+
+.note.picking { z-index: 25; }
+.picker {
+  position: absolute;
+  right: 0;
+  bottom: 1.9em;
+  display: flex;
+  gap: .1em;
+  padding: .25em;
+  border-radius: 999px;
+  background: #fffdf5;
+  box-shadow: 2px 4px 12px rgba(0, 0, 0, .35);
+  animation: picker-pop .15s ease-out;
+}
+@keyframes picker-pop { from { transform: scale(.8); } }
+.picker button {
+  border: 0;
+  border-radius: 50%;
+  width: 1.9em;
+  height: 1.9em;
+  font-size: 1em;
+  background: none;
+  cursor: pointer;
+}
+.picker button:hover { background: #fff3c4; transform: scale(1.15); }
+
 /* In a small window, hovering a note lifts it up to easy-reading size. */
 @container (max-height: 380px) {
   .note:not(.dragging):hover {
@@ -165,6 +233,16 @@ body {
 }
 
 /* ---------- Composer ---------- */
+.bell {
+  border: 0;
+  padding: 4px;
+  font-size: 1.15rem;
+  line-height: 1;
+  background: none;
+  cursor: pointer;
+  opacity: .85;
+}
+.bell:hover { opacity: 1; }
 .composer {
   display: flex;
   align-items: center;

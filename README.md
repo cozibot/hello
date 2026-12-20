@@ -73,6 +73,8 @@ To have it open at sign-in, go to `chrome://apps`, right-click Hello Board, and 
 - **Move notes:** drag them anywhere. Whatever you touched last sits on top.
 - **Edit or remove your own notes:** click the text to edit it, and use × to take a note down.
 - **Small windows:** notes shrink to fit. Hover over one to lift it up for reading.
+- **React:** hover over a note and click ☺ to stick an emoji on it. Click an emoji sticker to add yours or take it back. Hover over a sticker to see who reacted.
+- **Soft ping:** a gentle chime plays when someone else posts (and a quieter tick when someone reacts to your note). While the board is in the background, the taskbar icon shows a count. The 🔔 next to the colors mutes it.
 
 ## Files
 
@@ -82,7 +84,7 @@ To have it open at sign-in, go to `chrome://apps`, right-click Hello Board, and 
 | `app.js` | Notes, dragging, editing, names, colors, personal links |
 | `store.js` | Where notes are saved: local, or shared via Supabase |
 | `config.js` | Your Supabase URL and publishable key |
-| `supabase/schema.sql` | Notes table and the family-key security rules |
+| `supabase/schema.sql` | Notes, reactions, allowed boards, and the family-phrase security rules |
 | `vendor/supabase.js` | Supabase's browser library (v2.120.1), kept here so there's no CDN to depend on |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Make it installable and let it open offline |
 
@@ -99,4 +101,4 @@ To have it open at sign-in, go to `chrome://apps`, right-click Hello Board, and 
 1. ~~Corkboard you can play with~~
 2. ~~Shared Supabase board with live sync and a family key~~
 3. ~~Free hosting (GitHub Pages) and personal install links for Mom and Dad~~
-4. Fun extras: a chime on new notes, reactions, doodles, a gentle "it's been a while" nudge
+4. Fun extras: ~~a chime on new notes~~, ~~reactions~~, doodles, a gentle "it's been a while" nudge
