@@ -366,3 +366,45 @@ body {
 @media (max-width: 420px) {
   .swatch:not([aria-checked="true"]) { display: none; }   /* tap the one dot to cycle colors */
 }
+
+/* ---------- Phones: a tall fridge door you scroll down ----------
+   Only on touch screens; a small desktop window keeps the shrinking corkboard. */
+body.phone {
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.phone .board {
+  margin: 6px 6px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: normal;
+  background-attachment: local;           /* the cork scrolls with the notes */
+}
+.phone .note {
+  --note-size: 16px;
+  touch-action: auto;                     /* a swipe on a note scrolls the board */
+  cursor: default;
+}
+.phone .phone-end { position: absolute; left: 0; width: 1px; height: 24px; }
+
+/* Nothing hides behind a hover on a touch screen. */
+.phone .note-delete { opacity: 1; padding: .35em .45em; top: -.15em; right: -.1em; font-size: 1.3em; }
+.phone .note-react { visibility: visible; }
+.phone .reaction, .phone .note-react { min-height: 30px; padding: .2em .6em; }
+.phone .picker button { width: 44px; height: 44px; font-size: 1.3em; }
+
+/* Bigger tap targets, and 16px text so iPhones don't zoom in when typing. */
+.phone .composer { gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+.phone .composer textarea { height: 44px; padding: 9px 10px; font-size: 16px; }
+.phone .swatch { width: 30px; height: 30px; margin: 7px 2px; }
+.phone .bell { min-width: 44px; min-height: 44px; font-size: 1.3rem; }
+.phone .composer button[type="submit"] { min-height: 44px; padding: 0 14px; font-size: .95rem; }
+.phone .who-card input { font-size: 16px; padding: 10px; }
+.phone .who-card button { min-height: 44px; }
+.phone .install {
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 24px);
+  white-space: normal;
+}
+.phone .install button { min-width: 44px; min-height: 44px; }
