@@ -75,6 +75,18 @@ $$;
 revoke all on function public.request_board_allowed() from public;
 grant execute on function public.request_board_allowed() to anon;
 
+-- Lets the welcome card check a typed family phrase before saving it.
+create or replace function public.board_is_allowed()
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select public.request_board_allowed()
+$$;
+revoke all on function public.board_is_allowed() from public;
+grant execute on function public.board_is_allowed() to anon;
+
 -- Security: only your family's key opens your family's board.
 alter table public.notes enable row level security;
 

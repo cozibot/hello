@@ -34,7 +34,6 @@ const shared = Boolean(SUPABASE_URL && SUPABASE_KEY && self.supabase);
 const STATUS = {
   offline: "Can't reach the board right now. Trying again…",
   unsaved: "That didn't save. Check your internet and try again.",
-  nokey: 'This board needs your personal link. Ask for it again.',
 };
 function setStatus(kind) {
   statusPill.textContent = STATUS[kind] || '';
@@ -44,7 +43,6 @@ function setStatus(kind) {
 const store = shared && boardKey
   ? createSupabaseStore({ url: SUPABASE_URL, key: SUPABASE_KEY, board: boardKey, onStatus: setStatus })
   : createLocalStore();
-if (shared && !boardKey) setStatus('nokey');
 
 let me = '';
 let color = localStorage.getItem('hello:color') || 'yellow';
@@ -55,23 +53,66 @@ let ready = false;          // true once the first batch of notes is drawn
 const seen = new Set();      // note ids already on screen (new ones get a little pop)
 
 // ---------- Who am I? ----------
+// Normally the personal link fills these in. Without it (a plain link, or the
+// link got lost), a welcome card asks for whatever is missing.
 function setupName() {
   me = localStorage.getItem('hello:name') || '';
-  if (me) return;
+  const needName = !me;
+  const needBoard = shared && !boardKey;
+  if (!needName && !needBoard) return;
 
   const who = document.getElementById('who');
-  const input = document.getElementById('who-name');
+  const nameInput = document.getElementById('who-name');
+  const boardInput = document.getElementById('who-board');
+  const error = document.getElementById('who-error');
+  const go = document.getElementById('who-go');
+  document.getElementById('who-name-row').hidden = !needName;
+  document.getElementById('who-board-row').hidden = !needBoard;
   who.hidden = false;
-  input.focus();
-  document.getElementById('who-form').addEventListener('submit', (e) => {
+  (needName ? nameInput : boardInput).focus();
+
+  const showError = (msg) => { error.textContent = msg; error.hidden = !msg; };
+
+  document.getElementById('who-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    me = input.value.trim().slice(0, 20);
-    if (!me) return;
-    localStorage.setItem('hello:name', me);
-    who.hidden = true;
-    textBox.focus();
-    render();
+    showError('');
+    const name = nameInput.value.trim().slice(0, 20);
+    const phrase = boardInput.value.trim();
+    if (needName && !name) return showError('Add your name so everyone knows who wrote what.');
+    if (needBoard) {
+      if (!phrase) return showError('Add your family phrase to open the board.');
+      go.disabled = true;
+      go.textContent = 'Checking…';
+      const ok = await checkPhrase(phrase);
+      go.disabled = false;
+      go.textContent = 'Open the board';
+      if (ok === false) return showError("That phrase doesn't match. Check the spelling and capital letters.");
+      if (ok === null) return showError("Can't reach the board right now. Check your internet and try again.");
+      localStorage.setItem('hello:board', phrase);
+    }
+    if (needName) localStorage.setItem('hello:name', name);
+    location.reload();   // start fresh with the saved name and phrase
   });
+}
+
+// Ask the database whether a family phrase is on the allowed list.
+// true / false, or null if we couldn't ask.
+async function checkPhrase(phrase) {
+  try {
+    const db = self.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      global: { headers: { 'x-board-key': phrase } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await db.rpc('board_is_allowed');
+    if (error) {
+      // An older database without the checker: let them in and trust the phrase.
+      if (error.code === 'PGRST202' || error.code === '42883') return true;
+      return null;
+    }
+    return data === true;
+  } catch {
+    return null;
+  }
 }
 
 // ---------- Color picker ----------

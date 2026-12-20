@@ -55,6 +55,9 @@ After you change files, press **Ctrl+Shift+R** in the board (or **Ctrl+R** twice
 The board lives at **<https://cozibot.github.io/hello/>** (GitHub Pages, which updates on every push to `main`).
 When testing on your own computer, use `http://localhost:5173` instead.
 
+Or just send the plain address, <https://cozibot.github.io/hello/>. A welcome card asks for their name
+and the family phrase, and checks the phrase before saving it. (The check needs the latest `schema.sql`.)
+
 The app saves the name and key on the first visit, then tidies them out of the address bar.
 After that, the installed app knows who's writing and which board to show, with no login.
 Anyone with the family key can read and write the board, so share links only with family.

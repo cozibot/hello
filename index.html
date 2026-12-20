@@ -29,9 +29,16 @@
 
   <div id="who" class="who" hidden>
     <form id="who-form" class="who-card">
-      <h1>Who's writing?</h1>
-      <input id="who-name" maxlength="20" placeholder="Your name" aria-label="Your name" required>
-      <button type="submit">That's me</button>
+      <h1>Welcome to Hello Board!</h1>
+      <label id="who-name-row">Your name
+        <input id="who-name" maxlength="20" placeholder="Like Mom or Dad" autocomplete="given-name">
+      </label>
+      <label id="who-board-row">Family phrase
+        <input id="who-board" maxlength="200" placeholder="Exactly as it was given to you"
+               autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <p id="who-error" class="who-error" role="alert" hidden></p>
+      <button type="submit" id="who-go">Open the board</button>
     </form>
   </div>
 

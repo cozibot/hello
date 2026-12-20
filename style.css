@@ -241,6 +241,7 @@ body {
 .who {
   position: fixed;
   inset: 0;
+  z-index: 40;
   display: grid;
   place-items: center;
   background: rgba(40, 25, 10, .55);
@@ -249,13 +250,17 @@ body {
 .who-card {
   display: grid;
   gap: 10px;
-  width: 260px;
-  padding: 24px 20px;
+  width: 290px;
+  padding: 22px 20px;
   background: #fff59d;
   box-shadow: 4px 8px 18px rgba(0, 0, 0, .4);
   transform: rotate(-1.5deg);
 }
-.who-card h1 { margin: 0; font: 1.4rem var(--hand); }
+.who-card h1 { margin: 0 0 4px; font: 1.3rem var(--hand); }
+.who-card label { display: grid; gap: 4px; font: 600 .85rem var(--ui); color: #5d4037; }
+.who-card label[hidden] { display: none; }
+.who-error { margin: 0; font-size: .85rem; color: #b71c1c; }
+.who-error[hidden] { display: none; }
 .who-card input {
   padding: 8px;
   border: 1px solid rgba(0, 0, 0, .2);
