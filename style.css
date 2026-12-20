@@ -392,6 +392,13 @@ body.phone {
 .phone .note-delete { opacity: 1; padding: .35em .45em; top: -.15em; right: -.1em; font-size: 1.3em; }
 .phone .note-react { visibility: visible; }
 .phone .reaction, .phone .note-react { min-height: 30px; padding: .2em .6em; }
+.phone .picker {                       /* two rows of three, so it fits inside a phone-width note */
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+}
 .phone .picker button { width: 44px; height: 44px; font-size: 1.3em; }
 
 /* Bigger tap targets, and 16px text so iPhones don't zoom in when typing. */

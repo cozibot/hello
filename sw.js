@@ -1,6 +1,6 @@
 // Keeps the board opening even when the internet hiccups.
 // Network first (so updates show up right away), saved copy as a fallback.
-const CACHE = 'hello-board-v8';
+const CACHE = 'hello-board-v9';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'store.js', 'config.js', 'vendor/supabase.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
