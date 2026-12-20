@@ -191,12 +191,11 @@ body {
   margin-left: auto;
   padding: .1em .4em;
   font-size: .85em;
-  opacity: 0;
-  transition: opacity .15s;
+  visibility: hidden;   /* hidden until you hover the note, so it never blocks a click */
 }
 .note:hover .note-react,
-.note.picking .note-react,
-.note-react:focus-visible { opacity: 1; }
+.note:focus-within .note-react,
+.note.picking .note-react { visibility: visible; }
 
 .note.picking { z-index: 25; }
 .picker {
