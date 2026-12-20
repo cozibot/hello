@@ -85,7 +85,7 @@ body {
 
 .note.fresh { animation: pop .35s ease-out; }
 @keyframes pop {
-  from { transform: rotate(var(--tilt)) scale(.6); opacity: 0; }
+  from { transform: rotate(var(--tilt)) scale(.7); }
 }
 
 .note-text {

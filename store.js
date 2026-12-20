@@ -16,7 +16,6 @@ const KEY = 'hello:notes';
 
 export function createLocalStore() {
   const listeners = new Set();
-  const channel = 'BroadcastChannel' in self ? new BroadcastChannel('hello-notes') : null;
 
   const read = () => {
     try { return JSON.parse(localStorage.getItem(KEY)) || []; }
@@ -29,10 +28,13 @@ export function createLocalStore() {
   const write = (notes) => {
     localStorage.setItem(KEY, JSON.stringify(notes));
     emit();
-    channel?.postMessage('changed');   // tell the other windows
   };
 
-  channel?.addEventListener('message', emit);
+  // The browser tells every *other* open window (tabs and the installed app)
+  // when saved notes change, so they redraw right away.
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY || e.key === null) emit();
+  });
 
   return {
     async list() { return read(); },

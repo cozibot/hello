@@ -258,4 +258,9 @@ render();
 ready = true;
 setInterval(() => render(), 60_000);   // keep "5 minutes ago" honest
 
+// Belt and braces: whenever the board comes back into view, re-read the notes.
+async function refresh() { notes = await store.list(); render(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+window.addEventListener('focus', refresh);
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
