@@ -198,12 +198,66 @@ function render() {
   if (busy) { pendingRender = true; return; }
   pendingRender = false;
 
-  board.querySelectorAll('.note').forEach((n) => n.remove());
+  board.querySelectorAll('.note, .phone-end').forEach((n) => n.remove());
   emptyMsg.hidden = notes.length > 0;
+
+  if (phone.matches) { layoutPhone(); return; }
 
   // Most recently touched notes sit on top.
   const ordered = [...notes].sort((a, b) => a.updatedAt - b.updatedAt);
   for (const note of ordered) board.append(noteElement(note));
+}
+
+// ---------- Phones: a tall fridge door ----------
+// A phone is too narrow for the shared corkboard, so it gets its own tall
+// board: newest notes at the top, scattered down two loose columns, and you
+// scroll down for older ones. Positions are worked out on the phone, so the
+// desktop arrangement everyone shares is never touched.
+const phone = matchMedia('(max-width: 600px) and (hover: none)');
+phone.addEventListener('change', () => {
+  document.body.classList.toggle('phone', phone.matches);
+  render();
+});
+document.body.classList.toggle('phone', phone.matches);
+let turned = 0;
+addEventListener('resize', () => {   // turning the phone sideways changes the width
+  if (!phone.matches) return;
+  clearTimeout(turned);
+  turned = setTimeout(render, 150);
+});
+
+// A steady 0–1 number per note, so the mess stays the same on every redraw.
+function wobble(id, salt) {
+  let h = salt;
+  for (const c of id) h = (h * 33 + c.charCodeAt(0)) | 0;
+  return (Math.abs(h) % 1000) / 1000;
+}
+
+function layoutPhone() {
+  const newest = [...notes].sort((a, b) => b.createdAt - a.createdAt);
+  const els = newest.map((note) => noteElement(note));
+  board.append(...els.slice().reverse());   // newest painted last, so it sits on top
+
+  const width = board.clientWidth;
+  const gap = 14;
+  const cols = [gap + 4, gap + 44];         // how far down each column has filled (staggered start)
+  for (const [i, el] of els.entries()) {
+    const id = newest[i].id;
+    const col = cols[0] <= cols[1] ? 0 : 1;
+    const room = Math.max(0, width - 2 * el.offsetWidth - 3 * gap);   // spare width to scatter into
+    const jitterX = (wobble(id, 7) - 0.5) * Math.max(room / 2, 20);
+    const x = col === 0 ? gap + room / 4 + jitterX : width - el.offsetWidth - gap - room / 4 + jitterX;
+    const y = cols[col] + wobble(id, 11) * 34 - 12;   // sometimes tucked a little under the note above
+    el.style.left = `${Math.max(4, Math.min(width - el.offsetWidth - 4, x))}px`;
+    el.style.top = `${y}px`;
+    cols[col] = y + el.offsetHeight + gap + 10;   // a little extra room for the reaction stickers
+  }
+
+  // Something at the very bottom, so the board scrolls far enough to show the last note.
+  const end = document.createElement('div');
+  end.className = 'phone-end';
+  end.style.top = `${Math.max(...cols)}px`;
+  board.append(end);
 }
 
 function noteElement(note) {
@@ -414,6 +468,7 @@ async function finishEdit(note, textEl) {
 
 // ---------- Moving notes around ----------
 function startDrag(e, el, note, textEl) {
+  if (phone.matches) return;   // on a phone a swipe scrolls the board, and a tap edits as usual
   if (e.button !== 0 || e.target.closest('.note-delete, .note-reactions')) return;
   if (document.activeElement === textEl) return;   // let them edit in peace
   e.preventDefault();
@@ -499,10 +554,21 @@ addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   installPrompt = e;
   if (localStorage.getItem('hello:install-dismissed')) return;
+  const where = phone.matches ? 'home screen' : 'desktop';
   document.getElementById('install-text').textContent =
-    me ? `Hi ${me}! Keep Hello Board on your desktop?` : 'Keep Hello Board on your desktop?';
+    me ? `Hi ${me}! Keep Hello Board on your ${where}?` : `Keep Hello Board on your ${where}?`;
   installBar.hidden = false;
 });
+
+// iPhones and iPads never offer the install prompt above, so explain the two taps instead.
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (apple && !navigator.standalone && !localStorage.getItem('hello:install-dismissed')) {
+  document.getElementById('install-text').textContent =
+    'To keep Hello Board handy, tap Share, then "Add to Home Screen".';
+  document.getElementById('install-yes').hidden = true;
+  installBar.hidden = false;
+}
 document.getElementById('install-yes').addEventListener('click', async () => {
   installBar.hidden = true;
   if (!installPrompt) return;

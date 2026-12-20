@@ -67,6 +67,15 @@ Anyone with the family key can read and write the board, so share links only wit
 In Chrome, open your personal link. A note pops up offering **Install**; click it. (Or use **⋮ menu → Cast, save and share → Install page as app**.)
 To have it open at sign-in, go to `chrome://apps`, right-click Hello Board, and choose **Start app when you sign in**.
 
+## On a phone
+
+Open your personal link in the phone's browser. Phones get their own tall board: the newest notes sit at the top, scattered down the page, and you scroll down for older ones. Notes stay where they are on the computers; a phone never rearranges them.
+
+- **Android (Chrome):** a note pops up offering **Install**. Tap it to add Hello Board to the home screen.
+- **iPhone or iPad (Safari):** tap **Share**, then **Add to Home Screen**. The home-screen app doesn't share Safari's memory, so the first time it opens it asks for your name and family phrase.
+
+On a phone, a tap on your own note edits it, × takes it down, and ☺ adds a reaction. Dragging notes is for the computers.
+
 ## Using it
 
 - **Write a note:** type at the bottom, pick a color, then press Enter or click **Stick it**. Shift+Enter adds a new line.
