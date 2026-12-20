@@ -7,8 +7,6 @@ const COLORS = {
   green: '#c5e1a5',
   lavender: '#d1c4e9',
 };
-const NOTE_W = 170;
-const NOTE_H = 140;
 
 const board = document.getElementById('board');
 const emptyMsg = document.getElementById('empty');
@@ -59,7 +57,12 @@ function setupSwatches() {
     b.style.background = hex;
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-label', name);
-    b.addEventListener('click', () => pickColor(name));
+    b.addEventListener('click', () => {
+      // In a very narrow window only the chosen dot shows; tapping it cycles.
+      const names = Object.keys(COLORS);
+      const cycle = name === color && matchMedia('(max-width: 420px)').matches;
+      pickColor(cycle ? names[(names.indexOf(color) + 1) % names.length] : name);
+    });
     swatches.append(b);
   }
   pickColor(color);
@@ -143,8 +146,8 @@ function noteElement(note) {
   el.dataset.id = note.id;
   el.style.setProperty('--paper', COLORS[note.color] || COLORS.yellow);
   el.style.setProperty('--tilt', `${tiltFor(note.id)}deg`);
-  el.style.left = `min(${note.x}%, calc(100% - ${NOTE_W}px))`;
-  el.style.top = `min(${note.y}%, calc(100% - ${NOTE_H}px))`;
+  el.style.left = `min(${note.x}%, calc(100% - 10em))`;    // keep notes on the board
+  el.style.top = `min(${note.y}%, calc(100% - 7.5em))`;
 
   const text = document.createElement('p');
   text.className = 'note-text';
