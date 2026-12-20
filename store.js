@@ -16,28 +16,40 @@ const KEY = 'hello:notes';
 
 export function createLocalStore() {
   const listeners = new Set();
+  let lastRaw = null;   // what we last told the board about
 
-  const read = () => {
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+  const raw = () => localStorage.getItem(KEY) || '[]';
+  const parse = (text) => {
+    try { return JSON.parse(text) || []; }
     catch { return []; }
   };
-  const emit = () => {
-    const notes = read();
+  const read = () => parse(raw());
+
+  // Redraw only when the saved notes really changed, however we heard about it.
+  const check = () => {
+    const now = raw();
+    if (now === lastRaw) return;
+    lastRaw = now;
+    const notes = parse(now);
     listeners.forEach((fn) => fn(notes));
   };
+
+  const channel = 'BroadcastChannel' in self ? new BroadcastChannel('hello-notes') : null;
   const write = (notes) => {
     localStorage.setItem(KEY, JSON.stringify(notes));
-    emit();
+    check();
+    channel?.postMessage('changed');
   };
 
-  // The browser tells every *other* open window (tabs and the installed app)
-  // when saved notes change, so they redraw right away.
-  window.addEventListener('storage', (e) => {
-    if (e.key === KEY || e.key === null) emit();
-  });
+  // Three ways to hear that another window changed something. Browsers can be
+  // moody about any one of them (sleeping tabs, installed-app windows), so the
+  // quick ones do the work and a gentle once-a-second look catches the rest.
+  channel?.addEventListener('message', check);
+  window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) check(); });
+  setInterval(check, 1000);
 
   return {
-    async list() { return read(); },
+    async list() { lastRaw = raw(); return read(); },
     async add(note) { write([...read(), note]); },
     async update(id, patch) {
       write(read().map((n) => (n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n)));

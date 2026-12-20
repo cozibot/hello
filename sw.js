@@ -1,6 +1,6 @@
 // Keeps the board opening even when the internet hiccups.
 // Network first (so updates show up right away), saved copy as a fallback.
-const CACHE = 'hello-board-v2';
+const CACHE = 'hello-board-v3';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'store.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })   // always check for a newer version
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
