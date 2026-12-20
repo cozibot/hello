@@ -8,24 +8,36 @@ The board works in two modes:
 
 ## Run it
 
-It's plain HTML, CSS and JavaScript, with no build step. Serve the folder from this directory:
+It's plain HTML, CSS and JavaScript, with no build step. Open PowerShell in this folder and start a small local server with either command:
 
-```
-npx serve -l 5173
+```powershell
+py -m http.server 5173        # Python
+npx serve -l 5173             # Node.js
 ```
 
-Then open <http://localhost:5173/?name=Tristan>.
+Missing both? Install Node with `winget install OpenJS.NodeJS.LTS`, then close and reopen PowerShell.
+
+Then open your personal link (see below), for example:
+`http://localhost:5173/?name=Tristan&board=<family key>`
+
+After you change files, press **Ctrl+Shift+R** in the board (or **Ctrl+R** twice) to load the new version.
 
 ## Turn on the shared board (one-time setup)
 
-1. **Create the project.** Sign up at [supabase.com](https://supabase.com) (the free plan is plenty) and create a new project. Any name, any region near you, and save the database password somewhere safe.
-2. **Create the notes table.** In the project, open **SQL Editor**, paste in all of `supabase/schema.sql`, and click **Run**.
+1. **Create the project.** Sign up at [supabase.com](https://supabase.com) (the free plan is plenty) and create a new project from the [dashboard](https://supabase.com/dashboard). Any name, any region near you, and save the database password somewhere safe.
+2. **Create the notes table.** In the project, open **SQL Editor**, paste in all of `supabase/schema.sql`, and click **Run**. (The name you give the saved query doesn't matter.)
+   - **Check it worked:** open **Table Editor**. You should see a `notes` table, with a **4 RLS policies** button above it. If you see a red "RLS disabled" warning instead, run the script again.
+   - The Table Editor views data as the `postgres` admin, so it shows *every* note. The family-key rules only apply to the app.
 3. **Copy the two values into `config.js`:**
    - `SUPABASE_URL`: your Project URL, like `https://abcdefghijkl.supabase.co`
    - `SUPABASE_KEY`: the **publishable** key (`sb_publishable_…`), or the legacy `anon` key
 
    Both are in **Project Settings → API Keys** (the URL is also on the project home page). Never use the `secret` or `service_role` key here.
-4. **Pick a family key.** This is a long random password that everyone's link carries. It must be at least 20 characters.
+4. **Pick a family key.** This is a long random password that everyone's link carries. It must be at least 20 characters. To make one, run this in PowerShell:
+   ```powershell
+   [guid]::NewGuid().ToString('N')
+   ```
+   Keep the key out of this repo, and share it only inside family links.
 5. **Open your own personal link** (see below). Leave a note, then open someone else's link in an Incognito window to see it arrive.
 
 ## Personal links
@@ -33,6 +45,8 @@ Then open <http://localhost:5173/?name=Tristan>.
 ```
 <board address>/?name=Mom&board=<family key>
 ```
+
+While testing on your computer, the board address is `http://localhost:5173`. Once it's hosted (step 3), it'll be the hosting address instead.
 
 The app saves the name and key on the first visit, then tidies them out of the address bar.
 After that, the installed app knows who's writing and which board to show, with no login.
