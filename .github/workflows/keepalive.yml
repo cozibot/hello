@@ -1,0 +1,43 @@
+# Keeps the free Supabase project from pausing.
+#
+# Supabase pauses free projects after about a week with no activity. Every
+# three days this asks the database one tiny question (the same "is this
+# family phrase allowed?" check the welcome card uses, with no phrase), which
+# counts as activity. It uses only the public URL and publishable key that are
+# already in config.js, so no secrets are needed.
+#
+# GitHub also switches off scheduled workflows in public repos after 60 days
+# without commits, so the last step re-enables this workflow each run.
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 14 */3 * *'   # every 3 days, mid-morning Eastern
+  workflow_dispatch:           # "Run workflow" button for a manual check
+
+permissions:
+  actions: write               # only needed to keep this schedule switched on
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the database a tiny question
+        run: |
+          set -euo pipefail
+          config=$(curl -fsS "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/config.js")
+          url=$(printf '%s\n' "$config" | sed -nE "s/^export const SUPABASE_URL = '([^']+)'.*/\1/p")
+          key=$(printf '%s\n' "$config" | sed -nE "s/^export const SUPABASE_KEY = '([^']+)'.*/\1/p")
+          if [ -z "$url" ] || [ -z "$key" ]; then
+            echo "config.js has no Supabase URL or key; nothing to keep awake."
+            exit 0
+          fi
+          answer=$(curl -fsS --retry 3 --retry-delay 10 -X POST "$url/rest/v1/rpc/board_is_allowed" \
+            -H "apikey: $key" -H "Content-Type: application/json" -d '{}')
+          echo "Supabase answered: $answer (false is expected; it means the database is awake)"
+
+      - name: Keep this schedule switched on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/keepalive.yml/enable"

@@ -103,7 +103,7 @@ On a phone, a tap on your own note edits it, × takes it down, and ☺ adds a re
 - **Notes from others take up to 30 seconds to appear**, instead of popping in right away. Check that Realtime is on: Supabase → **Realtime → Settings** should allow public channels.
 - **The board is empty for everyone, or says "That didn't save"** after you update `schema.sql`. Make sure your phrase is in the `boards` table (step 5 above).
 - **The taskbar shows a plain letter instead of the icon.** Unpin it, restart Windows Explorer (Task Manager → Windows Explorer → Restart), then pin it again from the running app.
-- **Free Supabase projects pause after a week with no activity.** A family that writes notes keeps it awake. If it does pause, press **Restore** in the Supabase dashboard.
+- **Free Supabase projects pause after a week with no activity.** The `Keep Supabase awake` workflow (`.github/workflows/keepalive.yml`) pings the database every 3 days so this shouldn't happen. You can check it under the repo's **Actions** tab, and run it by hand with **Run workflow**. If the project does pause anyway, press **Restore** in the Supabase dashboard.
 
 ## Next steps
 
