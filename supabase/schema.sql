@@ -46,6 +46,35 @@ drop trigger if exists notes_touch on public.notes;
 create trigger notes_touch before update on public.notes
   for each row execute function public.touch_updated_at();
 
+-- Allowed boards: only family phrases listed here can be used at all, so
+-- strangers can't invent their own phrase and use your database as theirs.
+-- Add your phrase once, in the SQL Editor:
+--   insert into public.boards (key) values ('your-family-phrase');
+-- This table has no rules for the app, so it's invisible to the app; only
+-- you (in the Supabase dashboard) can read or change it.
+create table if not exists public.boards (
+  key         text primary key check (length(key) >= 20),
+  created_at  timestamptz not null default now()
+);
+alter table public.boards enable row level security;
+revoke all on public.boards from anon, authenticated;
+
+-- True when the request's family key is on the allowed list.
+create or replace function public.request_board_allowed()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.boards b
+    where b.key = coalesce(current_setting('request.headers', true)::json ->> 'x-board-key', '')
+  )
+$$;
+revoke all on function public.request_board_allowed() from public;
+grant execute on function public.request_board_allowed() to anon;
+
 -- Security: only your family's key opens your family's board.
 alter table public.notes enable row level security;
 
@@ -56,19 +85,19 @@ drop policy if exists "family clears its board"  on public.notes;
 
 create policy "family reads its board" on public.notes
   for select to anon
-  using (length(board) >= 20 and board = public.request_board_key());
+  using (public.request_board_allowed() and board = public.request_board_key());
 
 create policy "family adds to its board" on public.notes
   for insert to anon
-  with check (length(board) >= 20 and board = public.request_board_key());
+  with check (public.request_board_allowed() and board = public.request_board_key());
 
 create policy "family edits its board" on public.notes
   for update to anon
-  using (length(board) >= 20 and board = public.request_board_key())
+  using (public.request_board_allowed() and board = public.request_board_key())
   with check (board = public.request_board_key());
 
 create policy "family clears its board" on public.notes
   for delete to anon
-  using (length(board) >= 20 and board = public.request_board_key());
+  using (public.request_board_allowed() and board = public.request_board_key());
 
 grant select, insert, update, delete on public.notes to anon;

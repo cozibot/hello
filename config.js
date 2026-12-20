@@ -5,5 +5,5 @@
 // Find them in Supabase → Project Settings → API Keys (and Data API for the URL).
 // Leave them empty to keep using the local-only board.
 
-export const SUPABASE_URL = '';   // like 'https://abcdefghijkl.supabase.co'
-export const SUPABASE_KEY = '';   // the publishable key ('sb_publishable_…') or legacy 'anon' key
+export const SUPABASE_URL = 'https://tasxmnfnxrpumnkxcqym.supabase.co';   // like 'https://abcdefghijkl.supabase.co'
+export const SUPABASE_KEY = 'sb_publishable_X45k38LL17PtZ7BBkktFBw_L4kvryYF';   // the publishable key ('sb_publishable_…') or legacy 'anon' key

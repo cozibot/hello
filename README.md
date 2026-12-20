@@ -38,7 +38,13 @@ After you change files, press **Ctrl+Shift+R** in the board (or **Ctrl+R** twice
    [guid]::NewGuid().ToString('N')
    ```
    Keep the key out of this repo, and share it only inside family links.
-5. **Open your own personal link** (see below). Leave a note, then open someone else's link in an Incognito window to see it arrive.
+5. **Add the key to the allowed list.** In **SQL Editor**, run:
+   ```sql
+   insert into boards (key) values ('your-family-phrase');
+   ```
+   Only phrases on this list work, so strangers can't make up their own and use your database.
+   To retire an old phrase: `delete from boards where key = 'old-phrase';`
+6. **Open your own personal link** (see below). Leave a note, then open someone else's link in an Incognito window to see it arrive.
 
 ## Personal links
 
@@ -46,7 +52,8 @@ After you change files, press **Ctrl+Shift+R** in the board (or **Ctrl+R** twice
 <board address>/?name=Mom&board=<family key>
 ```
 
-While testing on your computer, the board address is `http://localhost:5173`. Once it's hosted (step 3), it'll be the hosting address instead.
+The board lives at **<https://cozibot.github.io/hello/>** (GitHub Pages, which updates on every push to `main`).
+When testing on your own computer, use `http://localhost:5173` instead.
 
 The app saves the name and key on the first visit, then tidies them out of the address bar.
 After that, the installed app knows who's writing and which board to show, with no login.
@@ -54,7 +61,7 @@ Anyone with the family key can read and write the board, so share links only wit
 
 ## Install it like an app
 
-In Chrome, open your personal link, then go to **⋮ menu → Cast, save and share → Install page as app**.
+In Chrome, open your personal link. A note pops up offering **Install**; click it. (Or use **⋮ menu → Cast, save and share → Install page as app**.)
 To have it open at sign-in, go to `chrome://apps`, right-click Hello Board, and choose **Start app when you sign in**.
 
 ## Using it
@@ -80,11 +87,13 @@ To have it open at sign-in, go to `chrome://apps`, right-click Hello Board, and 
 
 - **"Can't reach the board"** means the internet or Supabase is down. The board retries on its own.
 - **Notes from others take up to 30 seconds to appear**, instead of popping in right away. Check that Realtime is on: Supabase → **Realtime → Settings** should allow public channels.
+- **The board is empty for everyone, or says "That didn't save"** after you update `schema.sql`. Make sure your phrase is in the `boards` table (step 5 above).
+- **The taskbar shows a plain letter instead of the icon.** Unpin it, restart Windows Explorer (Task Manager → Windows Explorer → Restart), then pin it again from the running app.
 - **Free Supabase projects pause after a week with no activity.** A family that writes notes keeps it awake. If it does pause, press **Restore** in the Supabase dashboard.
 
 ## Next steps
 
 1. ~~Corkboard you can play with~~
 2. ~~Shared Supabase board with live sync and a family key~~
-3. Free hosting (GitHub Pages) and personal install links for Mom and Dad
+3. ~~Free hosting (GitHub Pages) and personal install links for Mom and Dad~~
 4. Fun extras: a chime on new notes, reactions, doodles, a gentle "it's been a while" nudge

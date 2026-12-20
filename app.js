@@ -293,3 +293,29 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 window.addEventListener('focus', refresh);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+// ---------- "Install me" banner ----------
+// Chrome tells us when the board can be installed; we show a friendly,
+// obvious button instead of relying on the little icon in the address bar.
+const installBar = document.getElementById('install');
+let installPrompt = null;
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  if (localStorage.getItem('hello:install-dismissed')) return;
+  document.getElementById('install-text').textContent =
+    me ? `Hi ${me}! Keep Hello Board on your desktop?` : 'Keep Hello Board on your desktop?';
+  installBar.hidden = false;
+});
+document.getElementById('install-yes').addEventListener('click', async () => {
+  installBar.hidden = true;
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+});
+document.getElementById('install-no').addEventListener('click', () => {
+  installBar.hidden = true;
+  localStorage.setItem('hello:install-dismissed', '1');
+});
+addEventListener('appinstalled', () => { installBar.hidden = true; });

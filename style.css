@@ -203,6 +203,40 @@ body {
 }
 .composer button[type="submit"]:hover { background: #b71c1c; }
 
+/* ---------- "Install me" banner ---------- */
+.install {
+  position: fixed;
+  left: 50%;
+  bottom: 74px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  transform: translateX(-50%) rotate(-1deg);
+  background: #fff59d;
+  box-shadow: 3px 6px 14px rgba(0, 0, 0, .35);
+  font: 1rem var(--hand);
+  white-space: nowrap;
+}
+.install[hidden] { display: none; }
+.install #install-yes {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 6px;
+  font: 600 .95rem var(--ui);
+  color: #fff;
+  background: #c62828;
+  cursor: pointer;
+}
+.install #install-no {
+  border: 0;
+  background: none;
+  font-size: 1.2rem;
+  color: rgba(0, 0, 0, .45);
+  cursor: pointer;
+}
+
 /* ---------- First-run name prompt ---------- */
 .who {
   position: fixed;
