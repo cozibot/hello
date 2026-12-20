@@ -98,6 +98,17 @@ body {
   box-shadow: 1px 2px 2px rgba(0, 0, 0, .4);
 }
 
+/* In a pile, the note under the pointer comes to the front while you hover.
+   A short pause before it jumps up, so sweeping across a pile doesn't flicker;
+   it drops back as soon as the pointer leaves. */
+@media (hover: hover) {
+  .note:hover {
+    z-index: 10;
+    box-shadow: 4px 8px 16px rgba(0, 0, 0, .35);
+    transition: transform .15s, box-shadow .15s, z-index 0s .12s;
+  }
+}
+
 .note.dragging {
   cursor: grabbing;
   transform: rotate(0deg) scale(1.05);
