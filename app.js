@@ -152,6 +152,7 @@ composer.addEventListener('submit', async (e) => {
   const text = textBox.value.trim();
   if (!text || !me) return;
   const now = Date.now();
+  jumpToNewest = true;   // after posting, show the note you just wrote
   await store.add({
     id: crypto.randomUUID(),
     author: me,
@@ -198,10 +199,22 @@ function render() {
   if (busy) { pendingRender = true; return; }
   pendingRender = false;
 
+  // On a phone, remember where the reader was before the redraw.
+  const scrolled = board.scrollTop;
+  const nearBottom = board.scrollHeight - board.clientHeight - scrolled < 120;
+
   board.querySelectorAll('.note, .phone-end').forEach((n) => n.remove());
   emptyMsg.hidden = notes.length > 0;
 
-  if (phone.matches) { layoutPhone(); return; }
+  if (phone.matches) {
+    layoutPhone();
+    // Open at the newest notes, and follow new ones in if the reader is already down there.
+    // Someone scrolled up reading old notes stays where they are.
+    board.scrollTop = phoneOpened && !nearBottom && !jumpToNewest ? scrolled : board.scrollHeight;
+    phoneOpened = true;
+    jumpToNewest = false;
+    return;
+  }
 
   // Most recently touched notes sit on top.
   const ordered = [...notes].sort((a, b) => a.updatedAt - b.updatedAt);
@@ -210,10 +223,12 @@ function render() {
 
 // ---------- Phones: a tall fridge door ----------
 // A phone is too narrow for the shared corkboard, so it gets its own tall
-// board: newest notes at the top, scattered down two loose columns, and you
-// scroll down for older ones. Positions are worked out on the phone, so the
+// board: oldest notes at the top, scattered down two loose columns, and the
+// newest at the bottom, where the board opens. Positions are worked out on the phone, so the
 // desktop arrangement everyone shares is never touched.
 const phone = matchMedia('(max-width: 600px) and (hover: none)');
+let phoneOpened = false;    // false until the first phone layout, which opens at the bottom
+let jumpToNewest = false;   // true right after you post, so your note scrolls into view
 phone.addEventListener('change', () => {
   document.body.classList.toggle('phone', phone.matches);
   render();
@@ -234,15 +249,15 @@ function wobble(id, salt) {
 }
 
 function layoutPhone() {
-  const newest = [...notes].sort((a, b) => b.createdAt - a.createdAt);
-  const els = newest.map((note) => noteElement(note));
-  board.append(...els.slice().reverse());   // newest painted last, so it sits on top
+  const oldest = [...notes].sort((a, b) => a.createdAt - b.createdAt);
+  const els = oldest.map((note) => noteElement(note));
+  board.append(...els);   // newer notes painted later, so they sit on top where they overlap
 
   const width = board.clientWidth;
   const gap = 14;
   const cols = [gap + 4, gap + 44];         // how far down each column has filled (staggered start)
   for (const [i, el] of els.entries()) {
-    const id = newest[i].id;
+    const id = oldest[i].id;
     const col = cols[0] <= cols[1] ? 0 : 1;
     const room = Math.max(0, width - 2 * el.offsetWidth - 3 * gap);   // spare width to scatter into
     const jitterX = (wobble(id, 7) - 0.5) * Math.max(room / 2, 20);

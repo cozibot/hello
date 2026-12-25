@@ -69,7 +69,7 @@ To have it open at sign-in, go to `chrome://apps`, right-click Hello Board, and 
 
 ## On a phone
 
-Open your personal link in the phone's browser. Phones get their own tall board: the newest notes sit at the top, scattered down the page, and you scroll down for older ones. Notes stay where they are on the computers; a phone never rearranges them.
+Open your personal link in the phone's browser. Phones get their own tall board: the oldest notes sit at the top, scattered down the page, and the newest are at the bottom. The board opens at the newest notes, and you scroll up for older ones. Notes stay where they are on the computers; a phone never rearranges them.
 
 - **Android (Chrome):** a note pops up offering **Install**. Tap it to add Hello Board to the home screen.
 - **iPhone or iPad (Safari):** tap **Share**, then **Add to Home Screen**. The home-screen app doesn't share Safari's memory, so the first time it opens it asks for your name and family phrase.
