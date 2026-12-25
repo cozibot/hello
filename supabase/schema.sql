@@ -152,3 +152,58 @@ create policy "family removes reactions" on public.reactions
   using (public.request_board_allowed() and board = public.request_board_key());
 
 grant select, insert, delete on public.reactions to anon;
+
+-- ---------------------------------------------------------------------------
+-- Notifications: one row per phone or computer that said "notify me".
+-- Nobody can read this table through the app. The app signs up or stops
+-- through the two functions below; only the "notify" Edge Function reads it,
+-- with the service key that lives inside Supabase.
+
+alter table public.notes add column if not exists notified_at timestamptz;
+
+create table if not exists public.push_subscriptions (
+  endpoint    text primary key,
+  board       text not null,
+  author      text not null check (char_length(author) between 1 and 20),
+  p256dh      text not null,
+  auth        text not null,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists push_subscriptions_board_idx on public.push_subscriptions (board);
+
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+
+-- Sign this device up (or refresh it) for the request's family board.
+create or replace function public.save_push(p_endpoint text, p_author text, p_p256dh text, p_auth text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.request_board_allowed() then return false; end if;
+  insert into public.push_subscriptions (endpoint, board, author, p256dh, auth)
+  values (p_endpoint, public.request_board_key(), p_author, p_p256dh, p_auth)
+  on conflict (endpoint) do update
+    set board = excluded.board, author = excluded.author,
+        p256dh = excluded.p256dh, auth = excluded.auth;
+  return true;
+end;
+$$;
+revoke all on function public.save_push(text, text, text, text) from public;
+grant execute on function public.save_push(text, text, text, text) to anon;
+
+-- Stop pinging this device.
+create or replace function public.forget_push(p_endpoint text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from public.push_subscriptions
+  where endpoint = p_endpoint and board = public.request_board_key();
+$$;
+revoke all on function public.forget_push(text) from public;
+grant execute on function public.forget_push(text) to anon;

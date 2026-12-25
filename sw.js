@@ -1,6 +1,6 @@
 // Keeps the board opening even when the internet hiccups.
 // Network first (so updates show up right away), saved copy as a fallback.
-const CACHE = 'hello-board-v11';
+const CACHE = 'hello-board-v12';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'store.js', 'config.js', 'vendor/supabase.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -31,4 +31,26 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true })),
   );
+});
+
+// "New note from Mom": shown even when the board is closed.
+self.addEventListener('push', (e) => {
+  let data = {};
+  try { data = e.data?.json() ?? {}; } catch { /* plain text or empty */ }
+  e.waitUntil(self.registration.showNotification(data.title || 'New note on Hello Board', {
+    tag: data.tag,
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-96.png',
+  }));
+});
+
+// Tapping the notification opens the board (or brings it to the front).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = wins.find((w) => new URL(w.url).pathname.startsWith(new URL(self.registration.scope).pathname));
+    if (open) return open.focus();
+    return self.clients.openWindow(self.registration.scope);
+  })());
 });

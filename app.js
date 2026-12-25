@@ -403,18 +403,83 @@ let muted = localStorage.getItem('hello:muted') === '1';
 let audio = null;
 let unread = 0;
 
-function showBell() {
-  bell.textContent = muted ? '🔕' : '🔔';
-  bell.title = muted ? 'Sounds off' : 'Sounds on';
-  bell.setAttribute('aria-pressed', String(!muted));
+// The bell also looks after notifications ("New note from Mom" on a phone or
+// computer, even with the board closed). Where they're possible but not on yet,
+// the bell wears a little dot, and the first tap asks to turn them on.
+// After that the bell is one switch: on means sounds and notifications, off means neither.
+let pushKey = '';            // the board's public notification key, fetched at start
+let pushOn = false;          // this device is signed up for notifications
+
+function pushPossible() {
+  return Boolean(pushKey && store.push && 'PushManager' in self && 'Notification' in self
+    && Notification.permission !== 'denied');
 }
-bell.addEventListener('click', () => {
+
+function showBell() {
+  const nudge = !muted && pushPossible() && !pushOn;
+  bell.textContent = muted ? '🔕' : '🔔';
+  bell.title = muted ? 'Sounds and notifications off'
+    : nudge ? 'Tap to get notifications for new notes'
+    : pushOn ? 'Sounds and notifications on' : 'Sounds on';
+  bell.setAttribute('aria-pressed', String(!muted));
+  bell.setAttribute('aria-label', bell.title);
+  bell.classList.toggle('nudge', nudge);
+}
+
+bell.addEventListener('click', async () => {
+  if (!muted && pushPossible() && !pushOn) {
+    // Ask right away: iPhones only allow the question straight after a tap.
+    const answer = await Notification.requestPermission();
+    if (answer === 'granted') await startPush();
+    showBell();
+    return;
+  }
   muted = !muted;
   localStorage.setItem('hello:muted', muted ? '1' : '0');
+  if (muted) await stopPush();
+  else {
+    chime('note');
+    if (pushPossible() && Notification.permission === 'granted') await startPush();
+  }
   showBell();
-  if (!muted) chime('note');
 });
 showBell();
+
+function keyBytes(base64url) {
+  const b64 = (base64url + '='.repeat((4 - (base64url.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+async function startPush() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription()
+      ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) });
+    pushOn = await store.push.save(sub, me);
+  } catch (err) {
+    console.warn('Hello Board: notifications could not start', err);
+    pushOn = false;
+  }
+}
+
+async function stopPush() {
+  pushOn = false;
+  try {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (!sub) return;
+    await store.push.forget(sub.endpoint);
+    await sub.unsubscribe();
+  } catch { /* already off */ }
+}
+
+// At start: learn the key, and if this device already said yes, refresh its
+// sign-up (it carries the name, and phones sometimes swap their address).
+async function setupPush() {
+  if (!store.push || !('PushManager' in self) || !('serviceWorker' in navigator)) return;
+  pushKey = await store.push.publicKey().catch(() => '');
+  if (pushKey && !muted && Notification.permission === 'granted' && me) await startPush();
+  showBell();
+}
 
 // Browsers only allow sound after the first click or keypress.
 const unlockAudio = () => {
@@ -559,6 +624,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 window.addEventListener('focus', refresh);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+setupPush();
 
 // ---------- "Install me" banner ----------
 // Chrome tells us when the board can be installed; we show a friendly,

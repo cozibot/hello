@@ -8,6 +8,8 @@
 //   remove(id)         -> Promise
 //   react(id, emoji, author) -> Promise   toggles that person's emoji on a note
 //   subscribe(fn)      -> unsubscribe()   fn(notes) runs whenever notes change
+//   push               -> null, or { publicKey(), save(sub, author), forget(endpoint) }
+//                         for notifications (shared board only)
 //
 // createLocalStore keeps notes in this browser only (handy for trying things out).
 // createSupabaseStore keeps them online so the whole family shares one board.
@@ -49,6 +51,7 @@ export function createLocalStore() {
   setInterval(check, 1000);
 
   return {
+    push: null,   // notifications need the shared board
     async list() { lastRaw = raw(); return read(); },
     async add(note) { write([...read(), note]); },
     async update(id, patch) {
@@ -140,10 +143,11 @@ export function createSupabaseStore({ url, key, board, onStatus = () => {} }) {
       console.warn('Hello Board: could not save', error);
       onStatus('unsaved');
       await refresh();   // put the board back the way the server has it
-      return;
+      return false;
     }
     onStatus('');
     announce();
+    return true;
   }
 
   setInterval(refresh, 30_000);
@@ -155,14 +159,33 @@ export function createSupabaseStore({ url, key, board, onStatus = () => {} }) {
       return notes;
     },
     refresh,
-    add(note) {
-      return save(
+    async add(note) {
+      const saved = await save(
         (ns) => [...ns, note],
         db.from('notes').insert({
           id: note.id, board, author: note.author, text: note.text,
           color: note.color, x: note.x, y: note.y,
         }),
       );
+      // Ping everyone else's phones. If notifications aren't set up yet, this quietly does nothing.
+      if (saved) db.functions.invoke('notify', { body: { note_id: note.id } }).catch(() => {});
+    },
+    push: {
+      async publicKey() {
+        const { data, error } = await db.functions.invoke('notify', { method: 'GET' });
+        return error ? '' : data?.publicKey || '';
+      },
+      async save(sub, author) {
+        const { endpoint, keys } = sub.toJSON();
+        const { data, error } = await db.rpc('save_push', {
+          p_endpoint: endpoint, p_author: author, p_p256dh: keys.p256dh, p_auth: keys.auth,
+        });
+        if (error) console.warn('Hello Board: could not save notification sign-up', error);
+        return !error && data === true;
+      },
+      async forget(endpoint) {
+        await db.rpc('forget_push', { p_endpoint: endpoint });
+      },
     },
     update(id, patch) {
       return save(

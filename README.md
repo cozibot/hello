@@ -76,6 +76,30 @@ Open your personal link in the phone's browser. Phones get their own tall board:
 
 On a phone, a tap on your own note edits it, × takes it down, and ☺ adds a reaction. Dragging notes is for the computers.
 
+## Notifications (one-time setup)
+
+When someone leaves a note, everyone else gets a notification that says **New note from Mom** (or whoever wrote it), even with the board closed. This works on iPhones and iPads (iOS 16.4 or newer, from the home-screen app), Android phones, and Chrome or Edge on computers.
+
+Setting it up takes about ten minutes in the Supabase dashboard:
+
+1. **Update the database.** In **SQL Editor**, paste in all of `supabase/schema.sql` again and click **Run**. It adds a table of who wants notifications.
+2. **Make a pair of notification keys.** In PowerShell, run:
+   ```powershell
+   npx web-push generate-vapid-keys
+   ```
+   It prints a **Public Key** and a **Private Key**. Keep the private one out of this repo.
+3. **Save them in Supabase.** Go to **Edge Functions → Secrets** and add three secrets:
+   - `VAPID_PUBLIC_KEY`: the public key
+   - `VAPID_PRIVATE_KEY`: the private key
+   - `VAPID_SUBJECT`: `mailto:` followed by your email address, like `mailto:you@example.com`
+4. **Add the function that sends them.** Go to **Edge Functions → Deploy a new function → Via Editor**. Name it `notify`, replace the sample code with all of `supabase/functions/notify/index.ts`, and click **Deploy**.
+5. **Let the board call it.** On the `notify` function's **Details** page, turn **off** "Verify JWT" (sometimes labeled "Enforce JWT verification") and save. The board's publishable key isn't the kind of key that setting expects. The function does its own checks: it only announces a real note from the last few minutes, and only once.
+
+**Turning it on, on each device:** open the board and look for a little red dot on the 🔔 bell. Tap it, then tap **Allow**.
+- **iPhone/iPad:** this only works in the home-screen app. Add the board to the Home Screen first (see above), open it from there, then tap the bell.
+- The bell is one switch: 🔔 means sounds and notifications are on, 🔕 means both are off.
+- No dot on the bell means notifications aren't possible there yet (setup not finished, an older iPhone, or Safari instead of the home-screen app), or they were blocked. To unblock, allow notifications for Hello Board in the phone's or browser's settings.
+
 ## Using it
 
 - **Write a note:** type at the bottom, pick a color, then press Enter or click **Stick it**. Shift+Enter adds a new line.
@@ -93,9 +117,10 @@ On a phone, a tap on your own note edits it, × takes it down, and ☺ adds a re
 | `app.js` | Notes, dragging, editing, names, colors, personal links |
 | `store.js` | Where notes are saved: local, or shared via Supabase |
 | `config.js` | Your Supabase URL and publishable key |
-| `supabase/schema.sql` | Notes, reactions, allowed boards, and the family-phrase security rules |
+| `supabase/schema.sql` | Notes, reactions, allowed boards, notification sign-ups, and the family-phrase security rules |
+| `supabase/functions/notify/index.ts` | Sends "New note from …" notifications (an Edge Function you paste into Supabase) |
 | `vendor/supabase.js` | Supabase's browser library (v2.120.1), kept here so there's no CDN to depend on |
-| `manifest.webmanifest`, `sw.js`, `icons/` | Make it installable and let it open offline |
+| `manifest.webmanifest`, `sw.js`, `icons/` | Make it installable, let it open offline, and show notifications |
 
 ## Troubleshooting
 

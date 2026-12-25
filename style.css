@@ -253,6 +253,18 @@ body {
   opacity: .85;
 }
 .bell:hover { opacity: 1; }
+.bell { position: relative; }
+.bell.nudge::after {          /* "notifications are possible, tap me" */
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #c62828;
+  box-shadow: 0 0 0 2px var(--frame);
+}
 .composer {
   display: flex;
   align-items: center;
